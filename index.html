@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Clepsidra</title>
+  <!-- Icono vacío: evita la petición de favicon.ico (y su error 404) al servirlo -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <!-- Segunda pestaña: sustituye a toda la app -->
+  <div id="pantalla-bloqueada" class="bloqueada" hidden>
+    <h1>Clepsidra ya está abierta en otra pestaña</h1>
+    <p class="peq">Cierra la otra pestaña y recarga esta.</p>
+  </div>
+
+  <!-- Oculta hasta saber que esta es la única pestaña activa -->
+  <div id="app" hidden>
+    <!-- Cabecera: pestañas, sonido y acceso a Ajustes -->
+    <header>
+      <div class="logo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 18M17 3c0 5-10 6-10 18"/></svg>Clepsidra
+      </div>
+      <nav aria-label="Vistas">
+        <button type="button" id="pestana-temporizador" class="pestana" aria-current="page">Temporizador</button>
+        <button type="button" id="pestana-resumen" class="pestana">Resumen de la semana</button>
+      </nav>
+      <div class="derecha">
+        <button type="button" id="boton-sonido" class="btn sutil">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span id="texto-sonido">Sonido activado</span>
+        </button>
+        <button type="button" id="boton-ajustes" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ajustes
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Avisos de datos dañados, de fallo al guardar y de fin de fase -->
+      <div class="avisos">
+        <div id="aviso-datos" class="aviso" role="alert" hidden>
+          <span>Los datos guardados estaban dañados: se empieza de cero.</span>
+          <button type="button" id="boton-cerrar-aviso" class="btn">Entendido</button>
+        </div>
+        <div id="aviso-guardado" class="aviso error" role="alert" hidden></div>
+        <!-- Fin de fase en Resumen y Ajustes. Siempre presente para que el lector anuncie lo que entra -->
+        <div id="estado-fin-fase" role="status"></div>
+      </div>
+
+      <!-- Temporizador: sirve para todas las fases; js/ui/vista.js lo rellena -->
+      <section id="temporizador" class="tm" aria-label="Temporizador">
+        <div class="arriba">
+          <div id="deposito" class="dep" role="img"><i id="nivel-deposito"></i></div>
+          <div class="info">
+            <div class="fase">
+              <b id="nombre-fase"></b><span id="numero-sesion"></span>
+              <i id="muestra-asignatura" class="m" aria-hidden="true"></i><span id="nombre-asignatura"></span>
+            </div>
+            <div id="reloj" class="reloj" role="timer"></div>
+            <p id="detalle" class="peq"></p>
+            <p id="mensaje-fase" class="mensaje-fase" role="status"></p>
+            <div class="acciones">
+              <button type="button" id="boton-principal" class="btn prim">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path id="icono-principal"/></svg><span id="texto-principal"></span>
+              </button>
+              <button type="button" id="boton-abandonar" class="btn">Abandonar</button>
+              <button type="button" id="boton-saltar" class="btn">Saltar descanso</button>
+              <!-- Pistas de teclado: solo con un estudio en marcha o en pausa -->
+              <span id="pistas-teclado" class="peq"><kbd>Espacio</kbd> <span id="accion-espacio"></span> · <kbd>Esc</kbd> abandona</span>
+            </div>
+          </div>
+        </div>
+        <!-- Tiempo de estudio: mismo ajuste que en Ajustes; se ve cuando se ven las fichas -->
+        <div id="fila-estudio" class="fila-estudio" role="group" aria-labelledby="rotulo-estudio">
+          <span id="rotulo-estudio">Estudio</span>
+          <button type="button" id="boton-menos-estudio" class="btn" aria-label="Menos tiempo de estudio" title="Menos tiempo de estudio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <!-- output anuncia la cifra nueva al lector de pantalla -->
+          <output id="cifra-estudio"></output>
+          <button type="button" id="boton-mas-estudio" class="btn" aria-label="Más tiempo de estudio" title="Más tiempo de estudio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <!-- Fichas: solo antes de empezar y en descanso -->
+        <div id="fichas" class="fichas" role="group" aria-labelledby="titulo-fichas">
+          <span id="titulo-fichas" class="peq tit"></span>
+        </div>
+      </section>
+
+      <!-- Resumen de la semana: js/ui/resumen.js lo rellena -->
+      <section id="resumen" class="res" aria-labelledby="titulo-resumen" hidden>
+        <h1 id="titulo-resumen" class="solo-lector">Resumen de la semana</h1>
+
+        <!-- Primera vez, sin historial -->
+        <div id="resumen-vacio" class="res-vacio" hidden>
+          <h2>Aún no hay nada que resumir</h2>
+          <p class="peq">Empieza tu primera sesión de estudio y aquí verás cómo va tu semana.</p>
+          <button type="button" id="boton-primera-sesion" class="btn">Ir al temporizador</button>
+        </div>
+
+        <div id="resumen-datos" class="res-datos">
+          <!-- Gráfica por día: el dibujo se oculta al lector, que tiene la tabla -->
+          <div class="caja graf">
+            <div class="cab"><h2>Tiempo por día</h2><span id="semana-resumen" class="peq"></span></div>
+            <div id="zona-grafica" class="zona" aria-hidden="true">
+              <div id="eje-grafica"></div>
+              <div id="barras" class="barras"></div>
+              <p id="grafica-vacia" class="peq grafica-vacia" hidden>Todavía no hay sesiones esta semana.</p>
+            </div>
+            <div id="dias-grafica" class="dias" aria-hidden="true"></div>
+            <div class="solo-lector">
+              <table>
+                <caption>Tiempo por día y asignatura</caption>
+                <thead><tr><th scope="col">Día</th><th scope="col">Total</th><th scope="col">Por asignatura</th></tr></thead>
+                <tbody id="tabla-dias"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Indicadores y total por asignatura -->
+          <div class="abajo">
+            <div class="kpis">
+              <div class="caja kpi">Total de la semana<b id="kpi-total"></b>
+                <span id="comparacion"><svg id="flecha-comparacion" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 19V5M6 11l6-6 6 6"/></svg><span id="texto-comparacion"></span></span>
+              </div>
+              <div class="caja kpi">Concentración<b id="kpi-concentracion"></b><span id="detalle-concentracion"></span></div>
+              <div class="caja kpi">Mejor franja<b id="kpi-franja"></b><span id="detalle-franja"></span></div>
+              <div class="caja kpi">Racha<b id="kpi-racha"></b><span id="detalle-racha"></span></div>
+            </div>
+            <div class="caja">
+              <h2 id="titulo-ranking">Por asignatura</h2>
+              <ol id="ranking" class="rank" aria-labelledby="titulo-ranking"></ol>
+              <p id="ranking-vacio" class="peq" hidden>Sin tiempo apuntado esta semana.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ajustes: js/ui/ajustes.js lo rellena. Todo se guarda al momento, sin botón "Guardar" -->
+      <section id="ajustes" class="aj" aria-labelledby="titulo-ajustes" hidden>
+        <div class="aj-cabecera">
+          <h1 id="titulo-ajustes">Ajustes</h1>
+          <button type="button" id="boton-volver" class="btn">Volver al temporizador</button>
+        </div>
+
+        <!-- Ciclo: cada tiempo se guarda con Intro o al salir del campo -->
+        <div class="caja">
+          <h2>Ciclo, en minutos</h2>
+          <div class="campo">
+            <label for="campo-estudio">Estudio</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="campo-estudio" data-ajuste="estudio" aria-describedby="error-estudio">
+            <p id="error-estudio" class="peq error-campo" role="alert" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="campo-descanso">Descanso</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="campo-descanso" data-ajuste="descanso" aria-describedby="error-descanso">
+            <p id="error-descanso" class="peq error-campo" role="alert" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="campo-descanso-largo">Descanso largo</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="campo-descanso-largo" data-ajuste="descansoLargo" aria-describedby="error-descansoLargo">
+            <p id="error-descansoLargo" class="peq error-campo" role="alert" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="campo-sesiones">Descanso largo cada</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="campo-sesiones" data-ajuste="sesionesPorCiclo" aria-describedby="pista-sesiones error-sesionesPorCiclo">
+            <p id="pista-sesiones" class="peq">sesiones de estudio completadas</p>
+            <p id="error-sesionesPorCiclo" class="peq error-campo" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <!-- Asignaturas: lista, deshacer y formulario para añadir -->
+        <div class="caja">
+          <div class="cab"><h2 id="titulo-asignaturas">Asignaturas</h2><span id="cuenta-asignaturas" class="peq"></span></div>
+          <ul id="lista-asignaturas" class="asig" aria-labelledby="titulo-asignaturas"></ul>
+          <div class="deshacer">
+            <span id="texto-borrado" role="status"></span>
+            <button type="button" id="boton-deshacer" class="btn" hidden>Deshacer</button>
+          </div>
+          <p id="mensaje-lista" class="peq error-campo" role="alert"></p>
+          <form id="formulario-asignatura" class="nueva" novalidate>
+            <input type="text" id="campo-nueva-asignatura" autocomplete="off" placeholder="Nueva asignatura" aria-label="Nueva asignatura" aria-describedby="error-nueva pista-maximo">
+            <button type="submit" id="boton-anadir" class="btn">Añadir</button>
+            <p id="error-nueva" class="peq error-campo" role="alert" hidden></p>
+            <p id="pista-maximo" class="peq" hidden>Has llegado al máximo de 12. Borra una para añadir otra.</p>
+          </form>
+        </div>
+
+        <!-- Sonido: el mismo ajuste que el botón de la cabecera -->
+        <div class="caja">
+          <h2>Sonido</h2>
+          <div class="sonido">
+            <span id="rotulo-sonido">Aviso suave al terminar cada fase</span>
+            <button type="button" id="interruptor-sonido" class="interr" role="switch" aria-labelledby="rotulo-sonido"></button>
+            <span id="estado-sonido" class="peq" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Confirmación de abandono (el diálogo nativo gestiona el foco) -->
+    <dialog id="dialogo-abandono" aria-labelledby="titulo-abandono" aria-describedby="texto-abandono">
+      <h2 id="titulo-abandono">¿Abandonar la sesión?</h2>
+      <p id="texto-abandono">El tiempo sigue corriendo. Se guardará como abandonada con el tiempo estudiado; si es menos de 1 minuto, no se guarda.</p>
+      <div class="acciones">
+        <button type="button" id="boton-seguir" class="btn" autofocus>Seguir con la sesión</button>
+        <button type="button" id="boton-confirmar" class="btn">Abandonar sesión</button>
+      </div>
+    </dialog>
+  </div>
+
+  <!-- Scripts clásicos (funcionan con file://): lógica, almacén e interfaz, en este orden -->
+  <script src="js/logica/base.js"></script>
+  <script src="js/logica/asignaturas.js"></script>
+  <script src="js/logica/temporizador.js"></script>
+  <script src="js/logica/estadisticas.js"></script>
+  <script src="js/almacen.js"></script>
+  <script src="js/ui/sonido.js"></script>
+  <script src="js/ui/vista.js"></script>
+  <script src="js/ui/resumen.js"></script>
+  <script src="js/ui/ajustes.js"></script>
+  <script src="js/ui/inicio.js"></script>
+</body>
+</html>
